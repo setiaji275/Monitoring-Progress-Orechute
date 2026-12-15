@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Monitoring Progres Orechute</title>
+<meta name="claude:search" content="Dashboard monitoring progres produksi Orechute PRO 9415 unit ke-10. Menampilkan persentase progres total dan per plant (UCKR dan RTMK) untuk tahap produksi dinamis sesuai header Excel, dengan daftar item yang diisi sesuai qty requirement serta fitur Import dan Export Excel.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#e8ebed;--card:#f6f7f8;--ink:#1c262e;--mute:#5d6b76;--line:#cdd3d8;--track:#d7dce0;--fill:#d99a00;--done:#1f8a70;--head:#1c262e;--headink:#f2f4f5;--inp:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12181d;--card:#1b232a;--ink:#e6eaed;--mute:#93a1ab;--line:#2c3740;--track:#2a343c;--fill:#f2b705;--done:#3cc2a0;--head:#0b0f12;--headink:#e6eaed;--inp:#12181d}}
+:root[data-theme="dark"]{--bg:#12181d;--card:#1b232a;--ink:#e6eaed;--mute:#93a1ab;--line:#2c3740;--track:#2a343c;--fill:#f2b705;--done:#3cc2a0;--head:#0b0f12;--headink:#e6eaed;--inp:#12181d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 "IBM Plex Sans",system-ui,sans-serif}
+.num,h1,h2,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+header{background:var(--head);color:var(--headink);padding:12px clamp(12px,3vw,32px);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(20px,3vw,28px);font-weight:700;letter-spacing:.01em}
+.pro{margin:0;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:clamp(18px,2.5vw,24px);font-weight:700;letter-spacing:.01em;line-height:1.2;opacity:.9}
+.hdr-actions{display:flex;align-items:center;gap:10px}
+.save-info{font-size:11.5px;color:#b8c2ca}
+.btn-save{background:var(--done);color:#fff;border:1px solid var(--done);border-radius:5px;padding:6px 14px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:opacity .15s,transform .1s}
+.btn-save:hover{opacity:.92}
+.btn-save:active{transform:scale(.98)}
+main{max-width:1180px;margin:0 auto;padding:14px clamp(10px,2vw,24px) 32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.hero{display:grid;grid-template-columns:minmax(180px,.8fr) 2fr;gap:28px;align-items:center}
+.big{font-size:clamp(72px,12vw,120px);font-weight:700;line-height:.9;color:var(--ink)}
+.big small{font-size:.4em;color:var(--mute);margin-left:2px}
+.lbl{color:var(--mute);font-size:12px;margin-top:4px}
+.bars{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:minmax(84px,115px) 1fr 44px;align-items:center;gap:8px}
+.row b{font-weight:500;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .num{text-align:right;font-size:16px;font-weight:600}
+.track{height:9px;background:var(--track);border-radius:2px;overflow:hidden}
+.fill{height:100%;width:0;background:var(--fill);transition:width .35s}
+.fill.full{background:var(--done)}
+.heads,.plants{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.heads h2{margin:0;font-size:18px;font-weight:600}
+.heads .big{font-size:clamp(44px,6vw,68px);margin:2px 0 8px}
+h2.sec{margin:20px 0 8px;font-size:20px;font-weight:600}
+.plants h2{margin:0;font-size:20px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}
+.plants h2 em{font-style:normal;font-size:26px}
+.sub{color:var(--mute);font-size:12px;margin:0 0 8px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:20px 0 8px}
+.tools h2{margin:0 auto 0 0;font-size:20px;font-weight:600}
+button,input{font:inherit;color:var(--ink)}
+.seg button{background:var(--card);border:1px solid var(--line);padding:4px 12px;font-size:12px;cursor:pointer}
+.seg button:first-child{border-radius:5px 0 0 5px}.seg button:last-child{border-radius:0 5px 5px 0}
+.seg button[aria-pressed=true]{background:var(--head);color:var(--headink);border-color:var(--head)}
+#q{background:var(--inp);border:1px solid var(--line);border-radius:5px;padding:4px 8px;width:170px;font-size:12px}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:4px 5px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:var(--head);color:var(--headink);font-weight:500;font-size:11.5px;line-height:1.15;vertical-align:bottom;position:sticky;top:0}
+th{white-space:normal}
+td.d{white-space:normal;min-width:130px}
+td input{width:46px;background:var(--inp);border:1px solid var(--line);border-radius:4px;padding:3px 2px;font-size:12px;text-align:center;-moz-appearance:textfield;appearance:textfield}
+td input::-webkit-outer-spin-button,td input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+td input:focus-visible,button:focus-visible,#q:focus-visible{outline:2px solid var(--fill);outline-offset:1px}
+td input.ok{border-color:var(--done);background:color-mix(in srgb,var(--done) 14%,var(--inp))}
+.pn{color:var(--mute);font-size:11.5px}
+.u{font-size:12px;border:1px solid var(--line);border-radius:3px;padding:1px 6px}
+.rp{min-width:60px}.rp .track{height:5px;margin-top:2px}.rp b{font-weight:600}
+.fa{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:11px}
+.fa:hover:not(:disabled){border-color:var(--done)}
+.fa:disabled{opacity:.45;cursor:not-allowed}
+.rs{padding:4px 12px;font-size:12px}
+.imp{border-color:var(--done)}
+.exp{background:var(--done);color:#fff;border-color:var(--done);font-weight:500}
+.exp:hover:not(:disabled){opacity:.9}
+.undo-btn{border-color:var(--fill);font-weight:500}
+.undo-btn:hover:not(:disabled){border-color:var(--fill);background:color-mix(in srgb,var(--fill) 12%,var(--card))}
+#cf:not([hidden]){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fa[data-a=clr]:hover,.rs:hover:not(:disabled):not(.undo-btn):not(.imp):not(.exp){border-color:#c0392b}
+.status{font-size:12px;color:var(--mute);margin:0 0 8px;min-height:18px}
+.status.err{color:#c0392b}
+.status.ok{color:var(--done)}
+.note{color:var(--mute);font-size:12px;margin-top:8px}
+
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+
+.ref-btn{border-color:#2980b9;color:var(--ink);font-weight:500}
+.ref-btn:hover:not(:disabled){background:color-mix(in srgb,#2980b9 14%,var(--card))}
+.url-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:6px;font-size:12px}
+.url-bar label{color:var(--mute);font-weight:500;white-space:nowrap}
+.url-bar input{flex:1;min-width:220px;background:var(--inp);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-size:12px}
+
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Monitoring Progres Orechute</h1><p class="pro" id="proLbl">PRO 9415 (unit ke-10)</p></div>
+  <div class="hdr-actions">
+    <span class="save-info" id="saveInfo">Tersimpan di browser</span>
+    <button id="saveBtn" class="btn-save" type="button" title="Simpan progres ke browser">Save</button>
+  </div>
+</header>
+<main>
+<section class="heads" id="heads" aria-label="Ringkasan progres"></section>
+<h2 class="sec">Detail progres per tahap</h2>
+<section class="plants" id="plants"></section>
+<div class="url-bar" id="onlineSyncBar">
+  <label for="excelUrl">Link Excel Online (.xlsx/.csv):</label>
+  <input id="excelUrl" type="url" placeholder="Tempel link langsung file Excel/CSV (misal GitHub Raw, Google Sheets export .xlsx/.csv, SharePoint/OneDrive link)">
+  <button id="saveUrlBtn" class="fa rs" type="button">Simpan Link</button>
+  <button id="refreshBtn" class="fa rs ref-btn" type="button" title="Muat ulang data terbaru dari sumber Excel online">Refresh Data</button>
+</div>
+<div class="tools">
+ <h2>Daftar item</h2>
+ <div class="seg" role="group" aria-label="Filter plant" id="plantFilter"></div>
+ <input id="q" type="search" placeholder="Cari part atau deskripsi" aria-label="Cari item">
+ <input id="xlsInput" type="file" accept=".xlsx,.xls,.csv" hidden>
+ <button id="impBtn" class="fa rs imp" type="button">Import Excel</button>
+ <button id="expBtn" class="fa rs exp" type="button" title="Unduh data progres ke file Excel (.xlsx)">Export Excel</button>
+ <button id="undoBtn" class="fa rs undo-btn" type="button" title="Batalkan perubahan terakhir (Ctrl+Z)" disabled>Undo</button>
+ <button id="rst" class="fa rs" type="button">Reset semua</button>
+ <span id="cf" hidden>
+   <span>Kosongkan semua data progres?</span>
+   <button id="rY" class="fa rs" type="button">Ya, reset</button>
+   <button id="rN" class="fa rs" type="button">Batal</button>
+ </span>
+</div>
+<p class="status" id="status" role="status" aria-live="polite"></p>
+<div class="wrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+<p class="note">Isi kolom tahap dengan jumlah unit yang sudah selesai (maksimal sebesar Qty Req). Persentase dihitung dari total qty, jadi item dengan qty besar berpengaruh lebih besar. Header kolom tahap &amp; nama kolom menyesuaikan otomatis dengan file Excel saat diimpor, dan dapat diekspor kembali ke Excel lengkap beserta nilainya melalui tombol <b>Export Excel</b>.</p>
+</main>
+<script>
+const DEFAULT_ITEMS=[[1,"LI-10807","BRACKET CAMERA",1,"RTMK"],[2,"6280-W638","LADDER GATE",1,"RTMK"],[3,"DMLZ-ST-00-A-001","PLAT BUMPER FOUNDATION",10,"RTMK"],[4,"UGC-DZST-14-A-016A","SAFETY GUARD",12,"RTMK"],[5,"UGC-DZST-14-A-017A","HOSE TRAY",6,"RTMK"],[6,"DZ-D025","PLATE LINER WING TABLE",2,"RTMK"],[7,"DZ-C025-A","DZ-C026-A",36,"RTMK"],[8,"","NORTH SIDE",1,"RTMK"],[9,"","SOUTH SIDE",1,"RTMK"],[10,"","WEST SIDE-B",2,"RTMK"],[11,"","WEST SIDE-A",2,"RTMK"],[12,"DZ-C025-A","DZ-C026-A-15",10,"RTMK"],[13,"DZ-C025-A","DZ-C026-A-17",4,"RTMK"],[14,"6280-W638","TIE ROD MAINTENANCE PLATFORM",10,"RTMK"],[15,"DZ-LP-14-D-039","MUCK BUMPER",16,"RTMK"],[16,"UGC-DZ-14-D-043","BASE MOTOR VIBRATOR",1,"RTMK"],[17,"UGC-DZST-14-D-080","PLATFORM LADDER",1,"RTMK"],[18,"6280-W545","COLUMN",4,"UCKR"],[19,"6280-W552","HAND RAIL",3,"UCKR"],[20,"6280-W553","HAND RAIL",11,"UCKR"],[21,"6280-W551","HANDRAIL",2,"UCKR"],[22,"6280-W549","HANDRAIL",1,"UCKR"],[23,"6280-W596","COUNTER WEIGHT FRAME",6,"UCKR"],[24,"6280-W596-16","PROFIL SIKU",16,"UCKR"],[25,"XM3001-F1300000","REAR BASE TABLE",1,"UCKR"],[26,"6280-A514","SPRING ASSY",12,"UCKR"],[27,"XM3001-F1200000","FRONT BASE TABLE",1,"UCKR"],[28,"XM3001-F1100000","FLOOR RADIAL GATE",1,"UCKR"],[29,"XM3001-H1000000","CYLINDER HYDRAULIC",2,"UCKR"],[30,"XM3001-F1700000","WATER CANNON NOZZLE ASSY",2,"UCKR"],[31,"6280-W541","CROSS BEAM",3,"UCKR"],[32,"6280-W602","CROSS BEAM",2,"UCKR"],[33,"6280-W572-L","LINK ARM",2,"UCKR"],[34,"6280-W572-R","LINK ARM",2,"UCKR"],[35,"6280-W521","THROAT GATE",1,"UCKR"],[36,"6280-W600","COUNTER WEIGHT SUPPORT",4,"UCKR"],[37,"6280-W520","HANGER",1,"UCKR"],[38,"6280-W513-R","FRONT BOTTOM RIGHT",1,"UCKR"],[39,"6280-W513-L","FRONT BOTTOM LEFT",1,"UCKR"],[40,"6280-W563","COLUMN BRACE",6,"UCKR"],[41,"6280-W559-R","FRONT TOP SIDE RIGHT",1,"UCKR"],[42,"6280-W562","CHUTE WINDOW",1,"UCKR"],[43,"6280-W510","REAR BOTTOM",1,"UCKR"],[44,"6280-W511","REAR TOP",1,"UCKR"],[45,"6280-W559-L","FRONT TOP SIDE LEFT",1,"UCKR"],[46,"6280-W562","CHUTE WINDOW",1,"UCKR"],[47,"XM3001-F2100000","TRANSVERSAL SUPPORT BEAM",1,"UCKR"],[48,"XM3004-F1400000","FRONT TOP",1,"UCKR"],[49,"6280-W598","COUNTER WEIGHT PLATE",16,"UCKR"],[50,"DZST-14-D-017","CHUTE STAIRS 45°",1,"UCKR"],[51,"6280-W601-L","EMBEDDED BEAM",1,"UCKR"],[52,"6280-W601-R","EMBEDDED BEAM",1,"UCKR"],[53,"125-0250-152609","PLATE RAW MATERIAL GRADE 350",2,"UCKR"],[54,"6280-W542","CROSS BEAM",8,"UCKR"],[55,"6280-W634","CROSS BEAM",4,"UCKR"],[56,"6280-W596-08","BEAM",4,"UCKR"],[57,"6280-W597","COUNTER WEIGHT MT",8,"UCKR"],[58,"6280-W599","ROLLER MT",64,"UCKR"],[59,"6280-P537","PLATE",4,"UCKR"],[60,"6280-W635-L","CORNER WALKWAY",1,"UCKR"],[61,"6280-W635-R","CORNER WALKWAY",1,"UCKR"],[62,"6280-W636","CORNER WALKWAY",1,"UCKR"],[63,"6280-W558-L","BACK WALKWAY",1,"UCKR"],[64,"6280-W558-R","BACK WALKWAY",1,"UCKR"],[65,"6280-W547","L SHAPED WALKWAY",2,"UCKR"],[66,"6280-W548","WALKWAY",2,"UCKR"],[67,"6280-P524","INNER FLOOR",4,"UCKR"],[68,"6280-W637","EXTENSION PLATFORM",1,"UCKR"],[69,"6280-W522","TABLE EXTENTION",1,"UCKR"],[70,"6280-W519","REAR VIBRATING TABLE",1,"UCKR"],[71,"XM3004-F1800000","LIP MOUNT",1,"UCKR"],[72,"XM3001-F1500000","SAFETY BRACE",1,"UCKR"],[73,"6280-A582","PLATFORM SUPPORT",8,"UCKR"],[74,"UGC-DZST-14-A-021","TIE ROD CW",4,"UCKR"],[75,"6280-W031-01","CLEVIS WIRE TIE ROD",8,"UCKR"],[76,"6280-W579-L","HAND RAIL POST",17,"UCKR"],[77,"6280-W579-M","HAND RAIL POST",14,"UCKR"],[78,"6280-W579-R","HAND RAIL POST",17,"UCKR"],[79,"XM3001-D1100000","SEAL FRONT BASE TABLE",2,"UCKR"]];
+const DEFAULT_PRO="PRO : 9415 (unit ke 10)";
+const DEFAULT_ST=["Received","Top Coat","Painting","Simulasi","Packing","Delivery"];
+const DEFAULT_COLS={no:"NO",pn:"Part Number",desc:"Material Description",qty:"QTY Req",unit:"UNIT"};
+
+const KEY="orechute-9415-v1";
+const ITEMS_KEY="orechute-9415-items-v1";
+const PRO_KEY="orechute-9415-pro-v1";
+const STAGES_KEY="orechute-9415-stages-v1";
+const COLS_KEY="orechute-9415-cols-v1";
+const SHEET_KEY="orechute-9415-sheet-v1";
+const FNAME_KEY="orechute-9415-fname-v1";
+const SAVED_AT_KEY="orechute-9415-savedat-v1";
+
+let ITEMS=DEFAULT_ITEMS.map(r=>[...r]);
+let PRO_LABEL=DEFAULT_PRO;
+let ST=[...DEFAULT_ST];
+let COLS={...DEFAULT_COLS};
+let SHEET_NAME="Unit 10";
+let SOURCE_FILENAME="PROGRES ORECHUTE.xlsx";
+let S={};
+
+// --- SISTEM UNDO (RIWAYAT PERUBAHAN) ---
+const MAX_HISTORY=30;
+const historyStack=[];
+const undoBtn=document.getElementById("undoBtn");
+
+function cloneSnapshot(){
+  return {
+    S:JSON.parse(JSON.stringify(S)),
+    ITEMS:ITEMS.map(r=>[...r]),
+    PRO_LABEL:PRO_LABEL,
+    ST:[...ST],
+    COLS:{...COLS},
+    SHEET_NAME:SHEET_NAME,
+    SOURCE_FILENAME:SOURCE_FILENAME
+  };
+}
+
+function updateUndoBtn(){
+  undoBtn.disabled=historyStack.length===0;
+  undoBtn.textContent=historyStack.length>0?`Undo (${historyStack.length})`:"Undo";
+}
+
+function pushHistory(snap=null){
+  const entry=snap||cloneSnapshot();
+  if(historyStack.length>0){
+    const last=historyStack[historyStack.length-1];
+    if(JSON.stringify(last)===JSON.stringify(entry)) return;
+  }
+  historyStack.push(entry);
+  if(historyStack.length>MAX_HISTORY) historyStack.shift();
+  updateUndoBtn();
+}
+
+function performUndo(){
+  if(historyStack.length===0) return;
+  const prev=historyStack.pop();
+  S=prev.S;
+  ITEMS=prev.ITEMS;
+  PRO_LABEL=prev.PRO_LABEL;
+  ST=prev.ST||[...DEFAULT_ST];
+  COLS=prev.COLS||{...DEFAULT_COLS};
+  SHEET_NAME=prev.SHEET_NAME||"Unit 10";
+  SOURCE_FILENAME=prev.SOURCE_FILENAME||"PROGRES ORECHUTE.xlsx";
+  document.getElementById("proLbl").textContent=PRO_LABEL;
+  updateUndoBtn();
+  save(false);
+  renderPlantFilter();
+  renderHeader();
+  renderTable();
+  
+// --- FITUR ONLINE SYNC & REFRESH ANTAR DEVICE ---
+const EXCEL_URL_KEY="orechute-9415-excelurl-v1";
+let EXCEL_URL="";
+try{
+  EXCEL_URL=localStorage.getItem(EXCEL_URL_KEY)||"";
+}catch(e){}
+
+const excelUrlInput=document.getElementById("excelUrl");
+const saveUrlBtn=document.getElementById("saveUrlBtn");
+const refreshBtn=document.getElementById("refreshBtn");
+if(excelUrlInput) excelUrlInput.value=EXCEL_URL;
+
+// Konversi otomatis beberapa format tautan berbagi umum (seperti Google Sheets / Dropbox) ke tautan unduh langsung jika memungkinkan
+function normalizeOnlineExcelUrl(rawUrl){
+  let u=(rawUrl||"").trim();
+  if(!u) return "";
+  // Google Sheets: ubah /edit#gid=... atau /edit menjadi /export?format=xlsx
+  const gsMatch=u.match(/https?:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  if(gsMatch){
+    const gidMatch=u.match(/[?&]gid=([0-9]+)/);
+    return `https://docs.google.com/spreadsheets/d/${gsMatch[1]}/export?format=xlsx`+(gidMatch?`&gid=${gidMatch[1]}`:"");
+  }
+  // Dropbox: dl=0 -> dl=1
+  if(u.includes("dropbox.com")){
+    u=u.replace(/([?&])dl=0\b/,"$1dl=1");
+  }
+  return u;
+}
+
+async function applyParsedWorkbookBuffer(buf, labelName, preferredSheet=null){
+  if(typeof XLSX==="undefined"){
+    setStatus("Pustaka pembaca Excel belum termuat. Pastikan koneksi internet aktif.","err");
+    return false;
+  }
+  const wb=XLSX.read(new Uint8Array(buf),{type:"array"});
+  const sheetName=preferredSheet && wb.SheetNames.includes(preferredSheet)
+    ? preferredSheet
+    : (wb.SheetNames.includes("Unit 10")?"Unit 10":wb.SheetNames[0]);
+  const ws=wb.Sheets[sheetName];
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:""});
+  const res=parseExcelRows(rows);
+  if(!res || !res.parsedItems.length){
+    setStatus("Format tabel pada file Excel tidak dikenali. Pastikan ada kolom Material Description, QTY Req, dan minimal 1 kolom tahap.","err");
+    return false;
+  }
+  pushHistory();
+  for(let r=0;r<Math.min(12,rows.length);r++){
+    const found=rows[r].map(c=>String(c??"").trim()).find(s=>/pro\s*:?\s*\d+/i.test(s));
+    if(found){
+      PRO_LABEL=found.replace(/\s+/g," ");
+      document.getElementById("proLbl").textContent=PRO_LABEL;
+      break;
+    }
+  }
+  SHEET_NAME=sheetName;
+  SOURCE_FILENAME=labelName;
+  ST=res.stageNames;
+  COLS=res.detectedCols;
+  ITEMS=res.parsedItems;
+  S=res.parsedState;
+  save(false);
+  renderPlantFilter();
+  renderHeader();
+  renderTable();
+  dash();
+  setStatus(`Data diperbarui (${ITEMS.length} item & ${ST.length} tahap) dari "${labelName}" [${nowStr()}].`,"ok");
+  return true;
+}
+
+if(saveUrlBtn){
+  saveUrlBtn.onclick=()=>{
+    EXCEL_URL=(excelUrlInput.value||"").trim();
+    try{ localStorage.setItem(EXCEL_URL_KEY,EXCEL_URL); }catch(e){}
+    if(!EXCEL_URL){
+      setStatus("Link Excel online dikosongkan.","ok");
+      return;
+    }
+    setStatus("Link Excel online disimpan. Klik Refresh Data untuk mengambil data terbaru.","ok");
+  };
+}
+
+if(refreshBtn){
+  refreshBtn.onclick=async()=>{
+    const typedUrl=(excelUrlInput&&excelUrlInput.value.trim())||EXCEL_URL;
+    if(typedUrl){
+      EXCEL_URL=typedUrl;
+      try{ localStorage.setItem(EXCEL_URL_KEY,EXCEL_URL); }catch(e){}
+      const fetchUrl=normalizeOnlineExcelUrl(typedUrl);
+      const cacheBust=fetchUrl+(fetchUrl.includes("?")?"&":"?")+"_ts="+Date.now();
+      refreshBtn.disabled=true;
+      refreshBtn.textContent="Memuat...";
+      setStatus("Mengambil data terbaru dari link online...","");
+      try{
+        const resp=await fetch(cacheBust,{cache:"no-store"});
+        if(!resp.ok) throw new Error("HTTP "+resp.status);
+        const buf=await resp.arrayBuffer();
+        await applyParsedWorkbookBuffer(buf,typedUrl.split("/").pop()||"Online Excel");
+      }catch(err){
+        setStatus("Gagal memuat dari link online (periksa akses publik/CORS link atau pilih file via Import Excel): "+(err&&err.message?err.message:"gagal fetch"),"err");
+      }finally{
+        refreshBtn.disabled=false;
+        refreshBtn.textContent="Refresh Data";
+      }
+    }else{
+      // Jika belum ada link online, buka dialog pilih file Excel/CSV agar user dapat me-refresh dari file raw terbaru
+      setStatus("Belum ada link Excel online tersimpan. Pilih file Excel raw data terbaru untuk me-refresh.","");
+      if(typeof XLSX==="undefined"){
+        setStatus("Pustaka pembaca Excel belum termuat. Pastikan koneksi internet aktif.","err");
+        return;
+      }
+      xlsInput.value="";
+      xlsInput.click();
+    }
+  };
+}
+
+dash();
+  setStatus("Perubahan terakhir berhasil dibatalkan (Undo).","ok");
+}
+// ----------------------------------------
+
+try{
+  const savedItems=JSON.parse(localStorage.getItem(ITEMS_KEY)||"null");
+  if(Array.isArray(savedItems)&&savedItems.length) ITEMS=savedItems;
+  const savedPro=localStorage.getItem(PRO_KEY);
+  if(savedPro) PRO_LABEL=savedPro;
+  const savedStages=JSON.parse(localStorage.getItem(STAGES_KEY)||"null");
+  if(Array.isArray(savedStages)&&savedStages.length) ST=savedStages;
+  const savedCols=JSON.parse(localStorage.getItem(COLS_KEY)||"null");
+  if(savedCols&&typeof savedCols==="object") COLS={...DEFAULT_COLS,...savedCols};
+  const savedSheet=localStorage.getItem(SHEET_KEY);
+  if(savedSheet) SHEET_NAME=savedSheet;
+  const savedFname=localStorage.getItem(FNAME_KEY);
+  if(savedFname) SOURCE_FILENAME=savedFname;
+  S=JSON.parse(localStorage.getItem(KEY)||"{}");
+  const savedAt=localStorage.getItem(SAVED_AT_KEY);
+  if(savedAt) document.getElementById("saveInfo").textContent="Tersimpan: "+savedAt;
+}catch(e){}
+
+document.getElementById("proLbl").textContent=PRO_LABEL;
+
+const itemMap=()=>new Map(ITEMS.map(i=>[i[0],i]));
+const get=n=>{
+  if(!Array.isArray(S[n])) S[n]=ST.map(()=>0);
+  while(S[n].length<ST.length) S[n].push(0);
+  if(S[n].length>ST.length) S[n]=S[n].slice(0,ST.length);
+  return S[n];
+};
+const nowStr=()=>{
+  const d=new Date();
+  return d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+};
+const save=(manual=false)=>{
+  try{
+    localStorage.setItem(KEY,JSON.stringify(S));
+    localStorage.setItem(ITEMS_KEY,JSON.stringify(ITEMS));
+    localStorage.setItem(PRO_KEY,PRO_LABEL);
+    localStorage.setItem(STAGES_KEY,JSON.stringify(ST));
+    localStorage.setItem(COLS_KEY,JSON.stringify(COLS));
+    localStorage.setItem(SHEET_KEY,SHEET_NAME);
+    localStorage.setItem(FNAME_KEY,SOURCE_FILENAME);
+    const t=nowStr();
+    localStorage.setItem(SAVED_AT_KEY,t);
+    document.getElementById("saveInfo").textContent="Tersimpan: "+t;
+    if(manual){
+      setStatus("Semua perubahan berhasil disimpan ke browser ("+t+").","ok");
+    }
+  }catch(e){
+    if(manual) setStatus("Gagal menyimpan ke penyimpanan browser.","err");
+  }
+};
+const setStatus=(msg,type="")=>{
+  const el=document.getElementById("status");
+  el.textContent=msg;
+  el.className="status"+(type?" "+type:"");
+};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct=(list)=>{const req=list.reduce((a,i)=>a+i[3],0);return ST.map((_,k)=>req?list.reduce((a,i)=>a+Math.min(get(i[0])[k],i[3]),0)/req*100:0)};
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const f=v=>Math.round(v);
+
+function getPlantList(){
+  const set=new Set();
+  ITEMS.forEach(i=>{if(i[4]) set.add(i[4]);});
+  return Array.from(set);
+}
+
+let flt="ALL";
+function renderPlantFilter(){
+  const plants=getPlantList();
+  if(flt!=="ALL" && !plants.includes(flt)) flt="ALL";
+  const el=document.getElementById("plantFilter");
+  el.innerHTML=`<button aria-pressed="${flt==="ALL"}" data-f="ALL">Semua</button>`+
+    plants.map(p=>`<button aria-pressed="${flt===p}" data-f="${esc(p)}">${esc(p)}</button>`).join("");
+  el.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    flt=b.dataset.f;
+    el.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    filt();
+  });
+}
+
+function bar(name,v){return `<div class="row"><b title="${esc(name)}">${esc(name)}</b><div class="track"><div class="fill${v>=99.5?" full":""}" style="width:${v}%"></div></div><span class="num">${f(v)}%</span></div>`}
+function dash(){
+ const plants=getPlantList();
+ const groupDefs=[["Progress Keseluruhan",ITEMS],...plants.map(p=>["Progress "+p,ITEMS.filter(i=>i[4]===p)])];
+ const groups=groupDefs.map(([n,l])=>({n,l,v:pct(l)}));
+ const info=l=>l.length+" item, "+l.reduce((a,i)=>a+i[3],0)+" qty";
+ document.getElementById("heads").innerHTML=groups.map(g=>{const a=avg(g.v);return `<div class="card"><h2>${esc(g.n)}</h2><div class="big">${f(a)}<small>%</small></div><div class="track"><div class="fill${a>=99.5?" full":""}" style="width:${a}%"></div></div><div class="lbl">${info(g.l)}</div></div>`}).join("");
+ document.getElementById("plants").innerHTML=groups.map(g=>`<div class="card"><h2>${esc(g.n)}<em class="num">${f(avg(g.v))}%</em></h2><p class="sub">${info(g.l)}</p><div class="bars">${ST.map((s,k)=>bar(s,g.v[k])).join("")}</div></div>`).join("");
+}
+
+function rowPct(i){const g=get(i[0]);return avg(g.map(x=>Math.min(x,i[3])))/i[3]*100}
+const tb=document.getElementById("tb");
+const th=document.getElementById("th");
+
+function renderHeader(){
+  th.innerHTML=`<tr>
+    <th>${esc(COLS.no)}</th>
+    <th>${esc(COLS.pn)}</th>
+    <th>${esc(COLS.desc)}</th>
+    <th>${esc(COLS.qty)}</th>
+    ${ST.map(s=>`<th>${esc(s)}</th>`).join("")}
+    <th>Item</th>
+    <th>${esc(COLS.unit)}</th>
+    <th></th>
+  </tr>`;
+}
+
+function paintRow(tr){const i=itemMap().get(+tr.dataset.n);if(!i)return;const v=rowPct(i);tr.querySelector(".rp b").textContent=f(v)+"%";const fl=tr.querySelector(".rp .fill");fl.style.width=v+"%";fl.classList.toggle("full",v>=99.5);tr.querySelectorAll("input").forEach(x=>x.classList.toggle("ok",+x.value>=i[3]&&i[3]>0))}
+function filt(){const q=document.getElementById("q").value.trim().toLowerCase();tb.querySelectorAll("tr").forEach(tr=>{tr.hidden=!((flt==="ALL"||tr.dataset.p===flt)&&(!q||tr.dataset.t.includes(q)))})}
+function renderTable(){
+ tb.innerHTML=ITEMS.map(i=>{const g=get(i[0]);return `<tr data-n="${i[0]}" data-p="${esc(i[4])}" data-t="${esc((i[1]+" "+i[2]).toLowerCase())}"><td>${i[0]}</td><td class="pn">${esc(i[1]||"-")}</td><td class="d">${esc(i[2])}</td><td class="num"><b>${i[3]}</b></td>${ST.map((s,k)=>`<td><input type="number" inputmode="numeric" min="0" max="${i[3]}" value="${g[k]||""}" data-k="${k}" aria-label="${esc(s)} item ${i[0]}"></td>`).join("")}<td class="rp"><b class="num">${f(rowPct(i))}%</b><div class="track"><div class="fill"></div></div></td><td><span class="u">${esc(i[4])}</span></td><td><button class="fa" data-a="full" title="Isi semua tahap sesuai qty" type="button">Penuh</button> <button class="fa" data-a="clr" title="Kosongkan semua tahap baris ini" type="button">Hapus</button></td></tr>`}).join("");
+ tb.querySelectorAll("tr").forEach(paintRow);
+ filt();
+}
+
+renderPlantFilter();
+renderHeader();
+renderTable();
+
+let focusSnap=null;
+tb.addEventListener("focusin",e=>{
+  if(e.target.tagName==="INPUT") focusSnap=cloneSnapshot();
+});
+tb.addEventListener("focusout",e=>{
+  if(e.target.tagName==="INPUT" && focusSnap){
+    pushHistory(focusSnap);
+    focusSnap=null;
+  }
+});
+
+tb.addEventListener("input",e=>{
+  const x=e.target;
+  if(x.tagName!=="INPUT")return;
+  const tr=x.closest("tr"),i=itemMap().get(+tr.dataset.n);
+  if(!i)return;
+  let v=Math.max(0,Math.floor(+x.value||0));
+  if(v>i[3]){v=i[3];x.value=v}
+  get(i[0])[+x.dataset.k]=v;
+  paintRow(tr);
+  dash();
+  save(false);
+});
+
+tb.addEventListener("click",e=>{
+  if(!e.target.classList.contains("fa"))return;
+  const tr=e.target.closest("tr"),i=itemMap().get(+tr.dataset.n);
+  if(!i)return;
+  pushHistory();
+  const v=e.target.dataset.a==="clr"?0:i[3];
+  S[i[0]]=ST.map(()=>v);
+  tr.querySelectorAll("input").forEach(x=>x.value=v||"");
+  paintRow(tr);
+  dash();
+  save(false);
+});
+
+document.getElementById("q").oninput=filt;
+
+undoBtn.onclick=performUndo;
+document.getElementById("saveBtn").onclick=()=>save(true);
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){
+    e.preventDefault();
+    save(true);
+  }
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==="z"){
+    if(document.activeElement && document.activeElement.tagName==="INPUT" && focusSnap){
+      pushHistory(focusSnap);
+      focusSnap=null;
+    }
+    if(historyStack.length>0){
+      e.preventDefault();
+      performUndo();
+    }
+  }
+});
+
+const rst=document.getElementById("rst"),cf=document.getElementById("cf");
+const ask=c=>{cf.hidden=!c;rst.hidden=c};
+rst.onclick=()=>ask(true);
+document.getElementById("rN").onclick=()=>ask(false);
+document.getElementById("rY").onclick=()=>{
+  pushHistory();
+  S={};
+  save(false);
+  renderTable();
+  dash();
+  ask(false);
+  setStatus("Seluruh data progres daftar item telah dikosongkan. Klik Undo untuk membatalkan.","ok");
+};
+
+const xlsInput=document.getElementById("xlsInput");
+const impBtn=document.getElementById("impBtn");
+impBtn.onclick=()=>{
+  if(typeof XLSX==="undefined"){
+    setStatus("Pustaka pembaca Excel belum termuat. Pastikan koneksi internet aktif atau periksa akses CDN SheetJS.","err");
+    return;
+  }
+  xlsInput.value="";
+  xlsInput.click();
+};
+
+// --- PARSER EXCEL DINAMIS ---
+function parseExcelRows(rows){
+  let headerIdx=-1;
+  let colMap={};
+  let detectedCols={...DEFAULT_COLS};
+  let stageCols=[];
+  let stageNames=[];
+
+  for(let r=0;r<rows.length;r++){
+    const rawRow=rows[r].map(c=>String(c??"").trim());
+    const row=rawRow.map(c=>c.toLowerCase());
+
+    const idxNo=row.findIndex(v=>v==="no"||v==="no."||v==="nomor");
+    const idxPn=row.findIndex(v=>v.includes("part number")||v==="partno"||v==="part_number"||v==="part no");
+    const idxDesc=row.findIndex(v=>v.includes("material description")||v.includes("description")||v==="deskripsi"||v==="nama item"||v==="item description");
+    const idxQty=row.findIndex(v=>v.includes("qty req")||v==="qty"||v.includes("quantity")||v==="jumlah");
+    const idxUnit=row.findIndex(v=>v==="unit"||v==="plant"||v==="workshop"||v==="area");
+
+    if(idxDesc!==-1 && idxQty!==-1){
+      headerIdx=r;
+      detectedCols={
+        no:idxNo>=0&&rawRow[idxNo]?rawRow[idxNo]:DEFAULT_COLS.no,
+        pn:idxPn>=0&&rawRow[idxPn]?rawRow[idxPn]:DEFAULT_COLS.pn,
+        desc:idxDesc>=0&&rawRow[idxDesc]?rawRow[idxDesc]:DEFAULT_COLS.desc,
+        qty:idxQty>=0&&rawRow[idxQty]?rawRow[idxQty]:DEFAULT_COLS.qty,
+        unit:idxUnit>=0&&rawRow[idxUnit]?rawRow[idxUnit]:DEFAULT_COLS.unit
+      };
+
+      const startCol=idxQty+1;
+      const endCol=idxUnit>idxQty?idxUnit:rawRow.length;
+      const ignoredHeaders=new Set(["item","progress","progres","total","%","persentase","percentage","keterangan","remark","remarks","notes","status"]);
+
+      for(let c=startCol;c<endCol;c++){
+        const hName=rawRow[c];
+        if(!hName) continue;
+        if(ignoredHeaders.has(hName.toLowerCase())) continue;
+        stageCols.push(c);
+        stageNames.push(hName);
+      }
+
+      if(stageNames.length===0){
+        const knownIdx=new Set([idxNo,idxPn,idxDesc,idxQty,idxUnit].filter(x=>x>=0));
+        for(let c=0;c<rawRow.length;c++){
+          if(knownIdx.has(c)) continue;
+          const hName=rawRow[c];
+          if(!hName || ignoredHeaders.has(hName.toLowerCase())) continue;
+          stageCols.push(c);
+          stageNames.push(hName);
+        }
+      }
+
+      colMap={idxNo,idxPn,idxDesc,idxQty,idxUnit,stageCols};
+      break;
+    }
+  }
+
+  if(headerIdx===-1 || stageNames.length===0) return null;
+
+  const parsedItems=[];
+  const parsedState={};
+  for(let r=headerIdx+1;r<rows.length;r++){
+    const row=rows[r];
+    if(!row||!row.length) continue;
+    const rawNo=colMap.idxNo>=0?row[colMap.idxNo]:(parsedItems.length+1);
+    const desc=String(row[colMap.idxDesc]??"").trim();
+    const qtyRaw=Number(row[colMap.idxQty]);
+    if(!desc || !Number.isFinite(qtyRaw) || qtyRaw<=0) continue;
+    const no=Number.isFinite(Number(rawNo))&&Number(rawNo)>0?Math.floor(Number(rawNo)):(parsedItems.length+1);
+    const pn=colMap.idxPn>=0?String(row[colMap.idxPn]??"").trim():"";
+    const qty=Math.floor(qtyRaw);
+    const unitRaw=colMap.idxUnit>=0?String(row[colMap.idxUnit]??"").trim().toUpperCase():"UCKR";
+    const unit=unitRaw||"UCKR";
+    parsedItems.push([no,pn,desc,qty,unit]);
+
+    parsedState[no]=colMap.stageCols.map(cIdx=>{
+      if(cIdx<0) return 0;
+      const val=Math.max(0,Math.floor(Number(row[cIdx])||0));
+      return Math.min(val,qty);
+    });
+  }
+  return {parsedItems,parsedState,stageNames,detectedCols};
+}
+
+xlsInput.onchange=async(e)=>{
+  const file=e.target.files&&e.target.files[0];
+  if(!file) return;
+  try{
+    const buf=await file.arrayBuffer();
+    const wb=XLSX.read(new Uint8Array(buf),{type:"array"});
+    const sheetName=wb.SheetNames.includes("Unit 10")?"Unit 10":wb.SheetNames[0];
+    const ws=wb.Sheets[sheetName];
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:""});
+    const res=parseExcelRows(rows);
+    if(!res || !res.parsedItems.length){
+      setStatus("Format tabel pada file Excel tidak dikenali. Pastikan ada kolom Material Description, QTY Req, dan minimal 1 kolom tahap.","err");
+      return;
+    }
+    pushHistory();
+    for(let r=0;r<Math.min(12,rows.length);r++){
+      const found=rows[r].map(c=>String(c??"").trim()).find(s=>/pro\s*:?\s*\d+/i.test(s));
+      if(found){
+        PRO_LABEL=found.replace(/\s+/g," ");
+        document.getElementById("proLbl").textContent=PRO_LABEL;
+        break;
+      }
+    }
+    SHEET_NAME=sheetName;
+    SOURCE_FILENAME=file.name;
+    ST=res.stageNames;
+    COLS=res.detectedCols;
+    ITEMS=res.parsedItems;
+    S=res.parsedState;
+    save(false);
+    renderPlantFilter();
+    renderHeader();
+    renderTable();
+    dash();
+    setStatus(`Berhasil mengimpor ${ITEMS.length} item & ${ST.length} kolom tahap (${ST.join(", ")}) dari "${file.name}".`,"ok");
+  }catch(err){
+    setStatus("Gagal membaca file Excel: "+(err&&err.message?err.message:"file tidak valid"),"err");
+  }
+};
+
+// --- FITUR EXPORT EXCEL SESUAI RAW DATA BESERTA VALUE ---
+const expBtn=document.getElementById("expBtn");
+expBtn.onclick=()=>{
+  if(typeof XLSX==="undefined"){
+    setStatus("Pustaka Excel belum termuat. Pastikan koneksi internet aktif agar dapat mengekspor ke .xlsx.","err");
+    return;
+  }
+  try{
+    const plants=getPlantList();
+    const firstPlant=plants[0]||"UCKR";
+    const secondPlant=plants[1]||"RTMK";
+    const startDataRow=12; // Baris ke-12 di Excel (1-indexed), setelah header di baris 11
+    const endDataRow=startDataRow+ITEMS.length-1;
+
+    // Helper konversi index kolom (0-based) ke huruf kolom Excel (A, B, ..., Z, AA)
+    const colLetter=(idx)=>{
+      let s="",n=idx+1;
+      while(n>0){
+        const m=(n-1)%26;
+        s=String.fromCharCode(65+m)+s;
+        n=Math.floor((n-1)/26);
+      }
+      return s;
+    };
+
+    const unitColIdx=4+ST.length;
+    const unitColLet=colLetter(unitColIdx);
+    const totalCols=unitColIdx+1;
+
+    // Susun AoA (Array of Arrays) mengikuti struktur template raw data PROGRES ORECHUTE.xlsx
+    const aoa=[];
+    // Baris 1
+    aoa.push(["JANGAN MERUBAH TEMPLATE"]);
+    // Baris 2
+    aoa.push([null,null,null,null,null,PRO_LABEL.toUpperCase()]);
+    // Baris 3 (Header ringkasan atas sesuai template)
+    aoa.push(["MONITORING PROGRESS ORECHUTE",null,null,null,null,"Progress","Percentage",firstPlant,secondPlant]);
+
+    // Baris 4 - 8: Ringkasan persentase per tahap (dinamis mengikuti jumlah tahap ST)
+    const summaryRowsCount=Math.max(5,ST.length);
+    for(let idx=0;idx<summaryRowsCount;idx++){
+      const r=[];
+      if(idx<ST.length){
+        const stageName=ST[idx];
+        const stageColLet=colLetter(4+idx);
+        const totalPctVal=Number((pct(ITEMS)[idx]||0).toFixed(2));
+        const p1Items=ITEMS.filter(it=>it[4]===firstPlant);
+        const p2Items=ITEMS.filter(it=>it[4]===secondPlant);
+        const p1Val=Number((pct(p1Items)[idx]||0).toFixed(2));
+        const p2Val=Number((pct(p2Items)[idx]||0).toFixed(2));
+
+        r[5]=stageName;
+        // Gunakan formula Excel dinamis + value hasil kalkulasi
+        r[6]={t:"n",v:totalPctVal,f:`IFERROR(SUM(${stageColLet}${startDataRow}:${stageColLet}${endDataRow})/SUM(D${startDataRow}:D${endDataRow})*100,0)`};
+        r[7]={t:"n",v:p1Val,f:`IFERROR(SUMIF(${unitColLet}${startDataRow}:${unitColLet}${endDataRow},"${firstPlant}",${stageColLet}${startDataRow}:${stageColLet}${endDataRow})/SUMIF(${unitColLet}${startDataRow}:${unitColLet}${endDataRow},"${firstPlant}",D${startDataRow}:D${endDataRow})*100,0)`};
+        r[8]={t:"n",v:p2Val,f:`IFERROR(SUMIF(${unitColLet}${startDataRow}:${unitColLet}${endDataRow},"${secondPlant}",${stageColLet}${startDataRow}:${stageColLet}${endDataRow})/SUMIF(${unitColLet}${startDataRow}:${unitColLet}${endDataRow},"${secondPlant}",D${startDataRow}:D${endDataRow})*100,0)`};
+      }
+      aoa.push(r);
+    }
+
+    // Baris pemisah sebelum header tabel utama (memastikan header utama berada di baris ke-11 jika <=5 tahap, atau menyesuaikan jika >6 tahap)
+    while(aoa.length<9) aoa.push([]);
+    // Baris 10: Label PRO aktif
+    aoa.push([null,null,null,null,null,null,PRO_LABEL]);
+    // Baris 11: Header Tabel Utama (dinamis sesuai COLS dan ST)
+    const headerRow=[COLS.no,COLS.pn,COLS.desc,COLS.qty,...ST,COLS.unit];
+    aoa.push(headerRow);
+
+    // Baris 12 dst: Data Item beserta Value Progres yang telah diisi
+    ITEMS.forEach(item=>{
+      const vals=get(item[0]);
+      const stageVals=ST.map((_,k)=>{
+        const v=Math.min(Math.max(0,Math.floor(Number(vals[k])||0)),item[3]);
+        return v>0?v:null; // Kosongkan sel jika 0 agar rapi seperti raw data, atau isi angka progresnya
+      });
+      aoa.push([
+        item[0],
+        item[1]||"",
+        item[2],
+        item[3],
+        ...stageVals,
+        item[4]
+      ]);
+    });
+
+    const ws=XLSX.utils.aoa_to_sheet(aoa);
+
+    // Merge cells sesuai struktur template asli
+    const proRowIdx=aoa.length-ITEMS.length-2;
+    ws["!merges"]=[
+      {s:{r:0,c:0},e:{r:0,c:Math.max(10,totalCols-1)}},
+      {s:{r:2,c:0},e:{r:4,c:3}},
+      {s:{r:proRowIdx,c:0},e:{r:proRowIdx,c:5}},
+      {s:{r:proRowIdx,c:6},e:{r:proRowIdx,c:8}}
+    ];
+
+    // Atur lebar kolom agar rapi saat dibuka di Excel
+    ws["!cols"]=[
+      {wch:5},   // NO
+      {wch:20},  // Part Number
+      {wch:32},  // Material Description
+      {wch:9},   // QTY Req
+      ...ST.map(s=>({wch:Math.max(11,s.length+3)})),
+      {wch:9}    // UNIT
+    ];
+
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,SHEET_NAME||"Unit 10");
+
+    // Buat nama file output yang jelas dengan tanggal & waktu saat export
+    const baseName=SOURCE_FILENAME.replace(/\.(xlsx|xls|csv)$/i,"")||"PROGRES ORECHUTE";
+    const now=new Date();
+    const stamp=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,"0")}${String(now.getDate()).padStart(2,"0")}_${String(now.getHours()).padStart(2,"0")}${String(now.getMinutes()).padStart(2,"0")}`;
+    const outName=`${baseName}_Updated_${stamp}.xlsx`;
+
+    XLSX.writeFile(wb,outName);
+    setStatus(`Berhasil mengekspor data ke "${outName}" (${ITEMS.length} item beserta nilainya).`,"ok");
+  }catch(err){
+    setStatus("Gagal mengekspor file Excel: "+(err&&err.message?err.message:"terjadi kesalahan"),"err");
+  }
+};
+
+dash();
+</script>
+</body>
+</html>
